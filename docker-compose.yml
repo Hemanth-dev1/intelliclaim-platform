@@ -1,0 +1,120 @@
+version: "3.8"
+
+# =============================================================================
+# IntelliClaim — Local Development Infrastructure
+# =============================================================================
+#
+# This file starts ALL backing services needed by IntelliClaim microservices.
+# Spring Boot apps are NOT containerized here — run them from IntelliJ.
+#
+# Quick start:
+#   docker compose up -d
+#
+# Check status:
+#   docker compose ps
+#   docker compose logs -f
+#
+# Tear down (preserves volumes):
+#   docker compose down
+#
+# Tear down (deletes volumes — databases will be empty on next start):
+#   docker compose down -v
+#
+# =============================================================================
+
+services:
+
+  # ---------- PostgreSQL (separate databases for Auth, Application, AI) ----------
+
+  postgres:
+    image: postgres:16
+    container_name: intelliclaim-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: intelliclaim
+      POSTGRES_PASSWORD: intelliclaim_dev
+      # The first database created by default; the rest are created by the init script
+      POSTGRES_DB: intelliclaim_auth
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      # Init script creates additional databases
+      - ./docker-init/postgres/init-dbs.sh:/docker-entrypoint-initdb.d/init-dbs.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U intelliclaim -d intelliclaim_auth"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  # ---------- MongoDB ----------
+
+  mongo:
+    image: mongo:7
+    container_name: intelliclaim-mongo
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: intelliclaim
+      MONGO_INITDB_ROOT_PASSWORD: intelliclaim_dev
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.runCommand({ ping: 1 })' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---------- Redis (gateway rate limiting, auth-service token blacklist) ----------
+
+  redis:
+    image: redis:7-alpine
+    container_name: intelliclaim-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ---------- Kafka (KRaft mode — no Zookeeper) ----------
+
+  kafka:
+    image: bitnami/kafka:3.7
+    container_name: intelliclaim-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft mode
+      - KAFKA_CFG_NODE_ID=1
+      - KAFKA_CFG_PROCESS_ROLES=broker,controller
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=1@localhost:9093
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      # Listeners
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      # Auto-create topics on publish (application-submitted, risk-assessment-completed, etc.)
+      - KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE=true
+    volumes:
+      - kafka_data:/bitnami/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --list --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+volumes:
+  postgres_data:
+    driver: local
+  mongo_data:
+    driver: local
+  redis_data:
+    driver: local
+  kafka_data:
+    driver: local

@@ -1,0 +1,18 @@
+server:
+  port: 8084
+
+spring:
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: notification-service-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.type.mapping: applicationSubmittedEvent:com.intelliclaim.notification.event.ApplicationSubmittedEvent
+        spring.json.trusted.packages: "*"
+      auto-offset-reset: earliest
+
+logging:
+  level:
+    com.intelliclaim.notification: DEBUG
