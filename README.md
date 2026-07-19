@@ -267,6 +267,7 @@ All service configurations are stored in the [`config-repo/`](config-repo/) dire
 | [`ai-service.yml`](config-repo/ai-service.yml) | PostgreSQL (pgvector), Kafka consumer/producer, OpenAI API key |
 | [`notification-service.yml`](config-repo/notification-service.yml) | Kafka consumer |
 | [`gateway-service.yml`](config-repo/gateway-service.yml) | Redis, JWT secret, skip-paths |
+| [`document-service.yml`](config-repo/document-service.yml) | MongoDB, file upload config |
 
 > **Note:** Hibernate DDL auto is set to `update` for development convenience — schemas are auto-created on startup. Change to `validate` in production.
 
@@ -343,9 +344,6 @@ IntelliClaim/
 ├── pom.xml                         # Parent POM (multi-module)
 ├── README.md
 ├── docker-compose.yml              # All infrastructure services
-├── docker-init/
-│   └── postgres/
-│       └── init-dbs.sh             # Creates additional databases
 ├── docker-init/
 │   ├── postgres/
 │   │   └── init-dbs.sh
