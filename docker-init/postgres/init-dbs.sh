@@ -32,4 +32,11 @@ EOSQL
 
 echo "Created database: intelliclaim_ai"
 
+# Enable pgvector extension in the AI database (required for vector similarity search)
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "intelliclaim_ai" <<-EOSQL
+    CREATE EXTENSION IF NOT EXISTS vector;
+EOSQL
+
+echo "Enabled pgvector extension in intelliclaim_ai"
+
 echo "All Postgres databases initialized successfully."

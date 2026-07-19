@@ -17,6 +17,20 @@ eureka:
     enable-self-preservation: false
     eviction-interval-timer-in-ms: 5000
 
+# Expose Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name:discovery-server}
+      namespace: intelliclaim
+
 logging:
   level:
     com.netflix.eureka: DEBUG

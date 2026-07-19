@@ -7,6 +7,7 @@ import com.intelliclaim.ai.event.RiskAssessmentCompletedEvent;
 import com.intelliclaim.ai.model.RiskAssessment;
 import com.intelliclaim.ai.model.RiskLevel;
 import com.intelliclaim.ai.repository.RiskAssessmentRepository;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
@@ -97,8 +98,13 @@ public class RiskAssessmentService {
 
     /**
      * Build the prompt and call the LLM, requesting structured JSON output.
+     * <p>
+     * Protected by a {{@link CircuitBreaker}} — if the LLM is unreachable,
+     * slow, or returning errors, the circuit opens and {@code fallbackRanking}
+     * returns a safe default assessment.
      */
-    private RiskAssessmentRanking callLlm(ApplicationSubmittedEvent event) {
+    @CircuitBreaker(name = "llmRiskAssessmentCircuitBreaker", fallbackMethod = "fallbackRanking")
+    RiskAssessmentRanking callLlm(ApplicationSubmittedEvent event) {
         String prompt = buildPrompt(
                 event.getLoanAmount(),
                 event.getLoanType(),
@@ -110,6 +116,25 @@ public class RiskAssessmentService {
                 .user(prompt)
                 .call()
                 .entity(RiskAssessmentRanking.class);
+    }
+
+    /**
+     * Fallback when the circuit is open or the LLM call throws an exception.
+     * Returns a safe default assessment so the pipeline can continue.
+     */
+    @SuppressWarnings("unused")
+    RiskAssessmentRanking fallbackRanking(ApplicationSubmittedEvent event, Throwable t) {
+        log.warn("Circuit breaker triggered for LLM risk assessment (application #{}): {}",
+                event.getApplicationId(), t.getMessage());
+
+        RiskAssessmentRanking fallback = new RiskAssessmentRanking();
+        fallback.setRiskLevel("MEDIUM");
+        fallback.setRiskNarrative(
+                "Risk assessment pending — manual review required. " +
+                "The automated analysis service is currently unavailable."
+        );
+        fallback.setRiskScore(50);
+        return fallback;
     }
 
     /**

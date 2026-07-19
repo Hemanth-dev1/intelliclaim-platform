@@ -12,6 +12,20 @@ spring:
         native:
           search-locations: file:./config-repo
 
+# Expose Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: ${spring.application.name:config-server}
+      namespace: intelliclaim
+
 logging:
   level:
     org.springframework.cloud.config: DEBUG

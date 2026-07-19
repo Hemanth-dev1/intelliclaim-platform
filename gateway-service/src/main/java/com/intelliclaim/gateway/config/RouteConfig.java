@@ -41,6 +41,16 @@ public class RouteConfig {
                                         .setKeyResolver(userKeyResolver())))
                         .uri("lb://ai-service"))
 
+                // Document Service — file upload and retrieval
+                .route("document-service", r -> r
+                        .path("/api/documents/**")
+                        .filters(f -> f
+                                .stripPrefix(1)
+                                .requestRateLimiter(config -> config
+                                        .setRateLimiter(redisRateLimiter())
+                                        .setKeyResolver(userKeyResolver())))
+                        .uri("lb://document-service"))
+
                 .build();
     }
 

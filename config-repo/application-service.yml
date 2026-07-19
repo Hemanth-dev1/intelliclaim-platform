@@ -32,6 +32,21 @@ spring:
       properties:
         spring.json.type.mapping: applicationSubmittedEvent:com.intelliclaim.application.event.ApplicationSubmittedEvent
 
+# Expose Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name:application-service}
+      namespace: intelliclaim
+
 logging:
   level:
     com.intelliclaim.application: DEBUG

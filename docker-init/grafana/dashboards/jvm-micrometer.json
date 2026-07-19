@@ -1,0 +1,67 @@
+{
+  "__inputs": [],
+  "__requires": [],
+  "title": "IntelliClaim — JVM / Micrometer",
+  "description": "Aggregated JVM metrics for all IntelliClaim services scraped by Prometheus",
+  "schemaVersion": 39,
+  "version": 1,
+  "gnetId": null,
+  "panels": [
+    {
+      "title": "CPU Usage",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "system_cpu_usage{namespace=\"intelliclaim\"}",
+          "legendFormat": "{{application}} CPU"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    {
+      "title": "Heap Memory Used",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "jvm_memory_used_bytes{area=\"heap\",namespace=\"intelliclaim\"}",
+          "legendFormat": "{{application}} heap"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        }
+      }
+    },
+    {
+      "title": "HTTP Requests / Sec",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "rate(http_server_requests_seconds_count{namespace=\"intelliclaim\"}[1m])",
+          "legendFormat": "{{application}} — {{method}} {{uri}}"
+        }
+      ]
+    },
+    {
+      "title": "Active Database Connections (HikariCP)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active{namespace=\"intelliclaim\"}",
+          "legendFormat": "{{application}}"
+        }
+      ]
+    }
+  ]
+}

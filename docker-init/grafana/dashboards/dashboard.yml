@@ -1,0 +1,18 @@
+# ──────────────────────────────────────────────────────────────────────
+# IntelliClaim — Grafana Dashboard Provisioning
+# ──────────────────────────────────────────────────────────────────────
+# Automatically provisions the JVM / Micrometer dashboard on startup.
+# ──────────────────────────────────────────────────────────────────────
+
+apiVersion: 1
+
+providers:
+  - name: "IntelliClaim Dashboards"
+    orgId: 1
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 60
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
+      foldersFromFilesStructure: false

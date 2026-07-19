@@ -44,6 +44,54 @@ spring:
           model: gpt-4o
           temperature: 0.3
 
+# ────────────────────────────────────────────────────────────────────
+# Resilience4j Circuit Breaker — protects LLM ChatClient calls
+# ────────────────────────────────────────────────────────────────────
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10           # track the last 10 calls
+        minimum-number-of-calls: 5        # wait for 5 calls before computing failure rate
+        failure-rate-threshold: 50        # open circuit if >= 50% of calls fail
+        slow-call-rate-threshold: 50      # open circuit if >= 50% of calls are slow
+        slow-call-duration-threshold: 10s # calls taking >10s are considered slow
+        wait-duration-in-open-state: 30s  # stay open for 30s before trying half-open
+        permitted-number-of-calls-in-half-open-state: 3
+        automatic-transition-from-open-to-half-open-enabled: true
+    instances:
+      llmChatCircuitBreaker:
+        base-config: default
+      llmRiskAssessmentCircuitBreaker:
+        base-config: default
+
+  # Optional: time out individual LLM calls after 15 seconds
+  timelimiter:
+    configs:
+      default:
+        timeout-duration: 15s
+    instances:
+      llmChatCircuitBreaker:
+        base-config: default
+      llmRiskAssessmentCircuitBreaker:
+        base-config: default
+
+# Expose Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
+      show-components: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name:ai-service}
+      namespace: intelliclaim
+
 logging:
   level:
     com.intelliclaim.ai: DEBUG

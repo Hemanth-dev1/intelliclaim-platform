@@ -1,0 +1,16 @@
+# ──────────────────────────────────────────────────────────────────────
+# IntelliClaim — Grafana Datasource Provisioning
+# ──────────────────────────────────────────────────────────────────────
+# This file is mounted into the Grafana container at startup so the
+# Prometheus datasource is available without manual setup.
+# ──────────────────────────────────────────────────────────────────────
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    editable: false

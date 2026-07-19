@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: application-service-config
+  labels:
+    app: application-service
+data:
+  application.yml: |
+    # ────────────────────────────────────────────────────────────────────
+    # Overrides for Kubernetes deployment
+    # These values replace / supplement what the Config Server provides
+    # when running inside the cluster.
+    # ────────────────────────────────────────────────────────────────────
+
+    server:
+      port: 8082
+
+    spring:
+      datasource:
+        url: jdbc:postgresql://postgres:5432/intelliclaim_applications
+        username: intelliclaim
+        password: intelliclaim_dev
+      jpa:
+        hibernate:
+          ddl-auto: validate
+        open-in-view: false
+      kafka:
+        bootstrap-servers: kafka:9092
+        producer:
+          key-serializer: org.apache.kafka.common.serialization.StringSerializer
+          value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+          properties:
+            spring.json.type.mapping: applicationSubmittedEvent:com.intelliclaim.application.event.ApplicationSubmittedEvent
+      # No spring.config.import here — the Deployment's env var SPRING_CONFIG_IMPORT
+      # takes precedence over config files, so setting it here would be dead code.
+
+    eureka:
+      client:
+        service-url:
+          defaultZone: http://discovery-server:8761/eureka/
+        register-with-eureka: true
+        fetch-registry: true
+
+    logging:
+      level:
+        com.intelliclaim.application: INFO

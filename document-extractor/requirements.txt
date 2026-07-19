@@ -1,0 +1,19 @@
+# Web framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+
+# OCR
+pytesseract==0.3.10
+pdf2image==1.17.0          # PDF → image conversion (requires poppler-utils)
+
+# Embeddings
+sentence-transformers==3.0.1
+numpy==1.26.4
+
+# Kafka
+kafka-python==2.0.2
+
+# Utilities
+Pillow==10.3.0              # Image handling
+pydantic==2.7.1             # Validation (bundled with FastAPI, pinned explicitly)
