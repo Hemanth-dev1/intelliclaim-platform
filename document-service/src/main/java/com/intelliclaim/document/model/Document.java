@@ -1,14 +1,13 @@
 package com.intelliclaim.document.model;
 
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
 /**
  * MongoDB document representing an uploaded file's metadata.
  */
-@Document(collection = "documents")
+@org.springframework.data.mongodb.core.mapping.Document(collection = "documents")
 public class Document {
 
     @Id

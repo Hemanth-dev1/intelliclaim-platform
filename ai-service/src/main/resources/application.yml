@@ -3,11 +3,15 @@ spring:
     name: ai-service
   config:
     import: configserver:http://localhost:8888
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.vectorstore.pgvector.PgVectorStoreAutoConfiguration
   cloud:
     config:
       fail-fast: true
       retry:
         initial-interval: 2000
+        max-interval: 10000
         max-attempts: 5
         multiplier: 1.5
 

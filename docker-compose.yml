@@ -1,5 +1,3 @@
-version: "3.8"
-
 # =============================================================================
 # IntelliClaim — Local Development Infrastructure
 # =============================================================================
@@ -21,13 +19,10 @@ version: "3.8"
 #   docker compose down -v
 #
 # =============================================================================
-
 services:
-
   # ---------- PostgreSQL (separate databases for Auth, Application, AI) ----------
-
   postgres:
-    image: postgres:16
+    image: pgvector/pgvector:0.7.0-pg16
     container_name: intelliclaim-postgres
     ports:
       - "5432:5432"
@@ -46,9 +41,7 @@ services:
       timeout: 5s
       retries: 10
       start_period: 15s
-
   # ---------- MongoDB ----------
-
   mongo:
     image: mongo:7
     container_name: intelliclaim-mongo
@@ -65,9 +58,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
-
   # ---------- Redis (gateway rate limiting, auth-service token blacklist) ----------
-
   redis:
     image: redis:7-alpine
     container_name: intelliclaim-redis
@@ -80,37 +71,33 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-
   # ---------- Kafka (KRaft mode — no Zookeeper) ----------
-
   kafka:
-    image: bitnami/kafka:3.7
+    image: apache/kafka:3.7.1
     container_name: intelliclaim-kafka
     ports:
       - "9092:9092"
     environment:
-      # KRaft mode
-      - KAFKA_CFG_NODE_ID=1
-      - KAFKA_CFG_PROCESS_ROLES=broker,controller
-      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=1@localhost:9093
-      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      # KRaft mode — the official Apache Kafka image uses KAFKA_* prefix (not KAFKA_CFG_*)
+      - KAFKA_NODE_ID=1
+      - KAFKA_PROCESS_ROLES=broker,controller
+      - KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:9093
+      - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
       # Listeners
-      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
-      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
-      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
-      # Auto-create topics on publish (application-submitted, risk-assessment-completed, etc.)
-      - KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE=true
+      - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+      - KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      # Auto-create topics
+      - KAFKA_AUTO_CREATE_TOPICS_ENABLE=true
     volumes:
-      - kafka_data:/bitnami/kafka/data
+      - kafka_data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD-SHELL", "kafka-topics.sh --list --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1"]
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --list --bootstrap-server localhost:9092 > /dev/null 2>&1 || exit 1"]
       interval: 10s
       timeout: 10s
       retries: 10
       start_period: 30s
-
   # ---------- Prometheus (metrics scraping) ----------
-
   prometheus:
     image: prom/prometheus:v2.53.0
     container_name: intelliclaim-prometheus
@@ -136,9 +123,7 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-
   # ---------- Grafana (dashboards & visualisation) ----------
-
   grafana:
     image: grafana/grafana:11.1.0
     container_name: intelliclaim-grafana
@@ -160,7 +145,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-
 volumes:
   postgres_data:
     driver: local
